@@ -13,8 +13,17 @@ export function assertFiniteNumbers(value: unknown, path = "export"): void {
 }
 
 function csvText(value: string): string {
-  const safe = /^\s*[=+\-@]/.test(value) ? `'${value}` : value;
+  // A leading tab or carriage return is dropped by some spreadsheets, exposing what follows it.
+  const safe = /^(?:\s*[=+\-@]|[\t\r])/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+const PLAIN_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/** A cell of data read from an artifact, where numbers arrive as text: "-12.5" stays a number. */
+export function renderCsvCell(value: unknown): string {
+  const text = String(value ?? "");
+  return PLAIN_NUMBER.test(text) ? text : csvText(text);
 }
 
 export function renderCsvRow<Column extends string>(

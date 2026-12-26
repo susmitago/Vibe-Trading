@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { api, type BacktestMetrics, type EquityPoint, type RebalanceNotesPayload, type RiskXRayPayload, type RunCard, type RunData, type RunDetailParams, type ValidationData } from "@/lib/api";
+import { api, type EquityPoint, type RebalanceNotesPayload, type RiskXRayPayload, type RunCard, type RunData, type RunDetailParams, type ValidationData } from "@/lib/api";
 import {
   annualisationBasis,
   computeAnnualReturns,
@@ -69,6 +69,7 @@ import { LlmUsagePanel } from "@/components/run/LlmUsagePanel";
 import { PositionsTab } from "@/components/run/PositionsTab";
 import { KeyValueTable, RunCardPanel, RunCardStat, formatRunCardValue } from "@/components/run/RunCard";
 import { isDateColumn } from "@/lib/positions";
+import { buildMetricsCsv, buildTradesCsv } from "@/lib/runExport";
 import { personalMarketLabel, runTrades, useReportStatus } from "@/lib/runReports";
 
 const rehypePlugins = [rehypeHighlight];
@@ -81,28 +82,6 @@ type ChartLoadProgress = { done: number; total: number };
 function downloadCsv(filename: string, csvContent: string) {
   const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
   downloadBlob(blob, filename);
-}
-
-function escapeCsvField(value: unknown): string {
-  const str = String(value ?? "");
-  if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
-
-function buildTradesCsv(trades: Array<Record<string, string>>): string {
-  if (trades.length === 0) return "";
-  const keys = [...new Set(trades.flatMap(Object.keys))];
-  const header = keys.map(escapeCsvField).join(",");
-  const rows = trades.map(tr => keys.map(k => escapeCsvField(tr[k])).join(","));
-  return [header, ...rows].join("\n");
-}
-
-function buildMetricsCsv(metrics: BacktestMetrics): string {
-  const header = "metric,value";
-  const rows = Object.entries(metrics).map(([k, v]) => `${escapeCsvField(k)},${escapeCsvField(v)}`);
-  return [header, ...rows].join("\n");
 }
 
 function cacheFromRun(run: RunData | null, requestedSymbol?: string): ChartCache {
